@@ -237,6 +237,8 @@ if __name__ == "__main__":
         data = list(data)
         n = len(data)
         start_time = time.perf_counter()
+        if gen.device == "cuda":
+            torch.cuda.reset_peak_memory_stats()
 
         # Pass 1: batched greedy decoding
         for start in tqdm(range(0, n, batch_size), desc=f"fold {fold} greedy"):
@@ -290,11 +292,18 @@ if __name__ == "__main__":
         runtime = {
             "model": args.model_name,
             "fold": fold,
+            "instruction": instruction,
             "num_examples": n,
             "batch_size": batch_size,
             "inference_time_seconds": elapsed_time,
             "examples_per_second": n / elapsed_time,
         }
+
+        if gen.device == "cuda":
+            runtime["peak_gpu_memory_gb"] = (
+                torch.cuda.max_memory_allocated() / 1000**3
+            )
+            runtime["gpu_name"] = torch.cuda.get_device_name()
 
         runtime_path = os.path.join(
             args.output_path,
