@@ -8,6 +8,7 @@ import random
 from transformers import AutoTokenizer, AutoModelForCausalLM, set_seed
 from peft import PeftModel
 from tqdm import tqdm
+import time
 
 class Generation:
     def __init__(self, model_name: str, device: str, 
@@ -235,6 +236,7 @@ if __name__ == "__main__":
         save_data_dict[fold] = {}
         data = list(data)
         n = len(data)
+        start_time = time.perf_counter()
 
         # Pass 1: batched greedy decoding
         for start in tqdm(range(0, n, batch_size), desc=f"fold {fold} greedy"):
@@ -283,6 +285,27 @@ if __name__ == "__main__":
                     save_data_dict[fold][i]["predicted_label"] = parse_generated_string(
                         generated_string
                     )
+        elapsed_time = time.perf_counter() - start_time
+
+        runtime = {
+            "model": args.model_name,
+            "fold": fold,
+            "num_examples": n,
+            "batch_size": batch_size,
+            "inference_time_seconds": elapsed_time,
+            "examples_per_second": n / elapsed_time,
+        }
+
+        runtime_path = os.path.join(
+            args.output_path,
+            f"{args.model_name}_{args.instruction_type}_{fold}_runtime.json"
+        )
+
+        with open(runtime_path, "w") as f:
+            json.dump(runtime, f, indent=4)
+
+        print(f"Inference time: {elapsed_time:.2f} seconds")
+        print(f"Throughput: {n / elapsed_time:.2f} examples/sec")
         
         #Save the predictions for fold
         with open(os.path.join(args.output_path, f"{args.model_name}_{args.instruction_type}_{fold}.json"), "w") as f:
