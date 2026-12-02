@@ -141,12 +141,14 @@ class Generation:
         seed: int = 42,
         temperature: float = 1.0,
         top_p: float = 1.0,
+        top_k: int = None,
     ):
         torch.manual_seed(seed)
         set_seed(seed)
 
         input_ids, attention_mask = self._batch_inputs(questions, instruction)
         with torch.inference_mode():
+            sampling_kwargs = {} if top_k is None else {"top_k": top_k}
             outputs = self.model.generate(
                 input_ids,
                 attention_mask=attention_mask,
@@ -154,6 +156,7 @@ class Generation:
                 temperature=temperature,
                 top_p=top_p,
                 num_return_sequences=num_return_sequences,
+                **sampling_kwargs,
                 **self._gen_kw(),
             )
 
@@ -193,6 +196,8 @@ if __name__ == "__main__":
     args.add_argument("--adapter_path", type=str, default=None)
     args.add_argument("--num_examples_per_class", type=int, default=1)
     args.add_argument("--batch_size", type=int, default=16)
+    args.add_argument("--decoding", type=str, default="greedy", choices=["greedy", "sampling"])
+    args.add_argument("--no_retries", action="store_true")
     
     args = args.parse_args()
 
@@ -262,7 +267,20 @@ if __name__ == "__main__":
             sentences = [s for s, _ in batch]
             labels = [l for _, l in batch]
 
-            _, generated_strings = gen.generate_greedy_batch(sentences, instruction)
+            if args.decoding == "greedy":
+                _, generated_strings = gen.generate_greedy_batch(
+                    sentences, instruction
+                )
+            else:
+                _, generated_strings = gen.generate_samples_batch(
+                    sentences,
+                    instruction,
+                    num_return_sequences=1,
+                    seed=seed + start,
+                    temperature=1.0,
+                    top_p=1.0,
+                    top_k=0
+                )
 
             for offset, (sentence, label, generated_string) in enumerate(
                 zip(sentences, labels, generated_strings)
@@ -276,7 +294,7 @@ if __name__ == "__main__":
                 }
 
         # Pass 2: batched sampling retries for invalid predictions
-        for try_count in range(3):
+        for try_count in range(0 if args.no_retries else 3):
             failed_idxs = [
                 i for i in range(n)
                 if save_data_dict[fold][i]["predicted_label"] == -1
