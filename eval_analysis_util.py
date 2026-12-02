@@ -9,7 +9,12 @@ def evaluate_predictions(output_path, model_name, instruction_type, print_result
     the predictions and the model name and instruction type you have used,
     and returns the classification scores for each assessed fold"""
     predictions = os.listdir(output_path)
-    predictions = [p for p in predictions if (model_name + "_") in p and instruction_type in p]
+    predictions = sorted([
+        p for p in predictions
+        if p.startswith(f"{model_name}_{instruction_type}_")
+        and p.endswith(".json")
+        and not p.endswith("_runtime.json")
+    ])
 
     #Load predictions
     predictions_list = [(p.split("_")[-1].replace(".json", ""),json.load(open(f"{output_path}/{p}", "r"))) for p in predictions]
