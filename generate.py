@@ -184,7 +184,7 @@ if __name__ == "__main__":
     # Parse arguments
     args = argparse.ArgumentParser()
     args.add_argument("--fold", type=int, default=None)
-    args.add_argument("--instruction_type", type=str, default="0-shot", choices=["0-shot", "few-shot"])
+    args.add_argument("--instruction_type", type=str, default="0-shot", choices=["0-shot", "0-shot-detailed", "few-shot"])
     args.add_argument("--device", type=str, default="cuda")
     args.add_argument("--model_name", type=str, default="qwen-3b-instruct", choices=["qwen-0.5b-instruct", "qwen-3b-instruct", "llama-3b-instruct", "qwen-3b-instruct-ft-lora"])
     args.add_argument("--input_path", type=str, default="/home/eilia/nlp1/part3/data/cross_validation_sets.pkl")
@@ -193,6 +193,7 @@ if __name__ == "__main__":
     args.add_argument("--adapter_path", type=str, default=None)
     args.add_argument("--num_examples_per_class", type=int, default=1)
     args.add_argument("--batch_size", type=int, default=16)
+    
     args = args.parse_args()
 
     random.seed(args.seed)
@@ -206,6 +207,21 @@ if __name__ == "__main__":
     instruction = """You are a bot that predicts the sentiment of movie reviews. 
             The options are: (0) Negative, (1) Positive. 
             Just respond with the number of the category (0 or 1)."""
+    if args.instruction_type == "0-shot-detailed":
+    instruction = """You are an expert in natural language understanding and sentiment analysis, specialising in movie reviews.
+
+    Your task is to determine the overall sentiment expressed in the given movie review.
+
+    The possible categories are:
+
+    (0) Negative: The reviewer expresses criticism, dissatisfaction, disappointment or disapproval.
+
+    (1) Positive: The reviewer expresses praise, satisfaction, enjoyment or approval.
+
+    Think step by step before making your classification.
+
+    Respond only with the number of the category (0 or 1)."""
+
     if args.instruction_type == "few-shot":
         # We use 1 sampled instance from each class from the training set to create the few-shot examples
         examples_folds = {}
@@ -227,7 +243,7 @@ if __name__ == "__main__":
             examples_folds[fold] = instruction + examples_text
             print(examples_folds)
 
-    elif args.instruction_type != "0-shot":
+    elif args.instruction_type not in ["0-shot", "0-shot-detailed"]:
         raise ValueError(f"Instruction type {args.instruction_type} not found")
 
     os.makedirs(args.output_path, exist_ok=True)
