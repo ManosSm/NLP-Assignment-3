@@ -208,19 +208,19 @@ if __name__ == "__main__":
             The options are: (0) Negative, (1) Positive. 
             Just respond with the number of the category (0 or 1)."""
     if args.instruction_type == "0-shot-detailed":
-    instruction = """You are an expert in natural language understanding and sentiment analysis, specialising in movie reviews.
+        instruction = """You are an expert in natural language understanding and sentiment analysis, specialising in movie reviews.
 
-    Your task is to determine the overall sentiment expressed in the given movie review.
+        Your task is to determine the overall sentiment expressed in the given movie review.
 
-    The possible categories are:
+        The possible categories are:
 
-    (0) Negative: The reviewer expresses criticism, dissatisfaction, disappointment or disapproval.
+        (0) Negative: The reviewer expresses criticism, dissatisfaction, disappointment or disapproval.
 
-    (1) Positive: The reviewer expresses praise, satisfaction, enjoyment or approval.
+        (1) Positive: The reviewer expresses praise, satisfaction, enjoyment or approval.
 
-    Think step by step before making your classification.
+        Think step by step before making your classification.
 
-    Respond only with the number of the category (0 or 1)."""
+        Respond only with the number of the category (0 or 1)."""
 
     if args.instruction_type == "few-shot":
         # We use 1 sampled instance from each class from the training set to create the few-shot examples
