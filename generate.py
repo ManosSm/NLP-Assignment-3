@@ -198,6 +198,7 @@ if __name__ == "__main__":
     args.add_argument("--batch_size", type=int, default=16)
     args.add_argument("--decoding", type=str, default="greedy", choices=["greedy", "sampling"])
     args.add_argument("--no_retries", action="store_true")
+    args.add_argument("--example_order", type=str, default="grouped", choices=["grouped", "alternating"])
     
     args = args.parse_args()
 
@@ -239,11 +240,27 @@ if __name__ == "__main__":
             gold_labels = [x[1] for x in examples]
             unique_labels = list(set(gold_labels))
 
+            selected_examples = {}
+
             for l in unique_labels:
-                index_for_class = [i for i, x in enumerate(gold_labels) if x == l]   
-                chosen_index = random.sample(index_for_class, args.num_examples_per_class)
-                for idx in chosen_index:
-                    examples_text += f"Input: {examples[idx][0]}\nAnswer: {str(l)}\n"
+                index_for_class = [
+                    i for i, x in enumerate(gold_labels) if x == l
+                ]
+                chosen_index = random.sample(
+                    index_for_class, args.num_examples_per_class
+                )
+                selected_examples[l] = chosen_index
+
+            if args.example_order == "grouped":
+                for l in unique_labels:
+                    for idx in selected_examples[l]:
+                        examples_text += f"Input: {examples[idx][0]}\nAnswer: {str(l)}\n"
+
+            elif args.example_order == "alternating":
+                for i in range(args.num_examples_per_class):
+                    for l in unique_labels:
+                        idx = selected_examples[l][i]
+                        examples_text += f"Input: {examples[idx][0]}\nAnswer: {str(l)}\n"
             
             examples_folds[fold] = instruction + examples_text
             print(examples_folds)
