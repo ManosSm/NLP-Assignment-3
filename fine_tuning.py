@@ -3,6 +3,7 @@ import random
 import pickle
 import os
 import json
+import time
 
 from datasets import Dataset
 import torch
@@ -134,7 +135,12 @@ class FineTuning:
         trainer = SFTTrainer(model=self.model, args=self.training_args, train_dataset=tokenized_training_dataset, 
                             eval_dataset=tokenized_validation_dataset, data_collator=data_collator, processing_class=self.tokenizer)
 
+        torch.cuda.reset_peak_memory_stats()
+
         trainer.train()
+
+        peak_gpu_memory = torch.cuda.max_memory_allocated() / 1e9
+        peak_gpu_reserved = torch.cuda.max_memory_reserved() / 1e9
 
         # Save train/eval losses logged during training
         fold_dir = f"{output_dir}/{self.model_name}-fold-{fold}"
@@ -152,6 +158,18 @@ class FineTuning:
         meta_data["lora_config"] = self.lora_config.__dict__
         meta_data["model_name"] = self.model_name
         meta_data["fold"] = fold
+
+        meta_data["peak_gpu_memory_gb"] = peak_gpu_memory
+        meta_data["peak_gpu_reserved_gb"] = peak_gpu_reserved
+
+        meta_data["trainable_parameters"] = sum(
+            p.numel() for p in self.model.parameters()
+            if p.requires_grad
+        )
+
+        meta_data["total_parameters"] = sum(
+            p.numel() for p in self.model.parameters()
+        )
 
         with open(f"{fold_dir}/meta_data.json", "w") as f:
             json.dump(meta_data, f, indent=2, default=str)
