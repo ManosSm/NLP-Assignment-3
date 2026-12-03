@@ -27,7 +27,7 @@ class Generation:
         if use_bf16 and torch.cuda.is_available():
             kwargs["torch_dtype"] = torch.bfloat16
         
-        if model_name == "llama-3b-instruct":
+        if model_name in ("llama-3b-instruct", "llama-3b-instruct-ft-lora"):
             mid = "meta-llama/Llama-3.2-3B-Instruct"
         elif model_name == "qwen-3b-instruct":
             mid = "Qwen/Qwen2.5-3B-Instruct"
@@ -189,7 +189,7 @@ if __name__ == "__main__":
     args.add_argument("--fold", type=int, default=None)
     args.add_argument("--instruction_type", type=str, default="0-shot", choices=["0-shot", "0-shot-detailed", "few-shot"])
     args.add_argument("--device", type=str, default="cuda")
-    args.add_argument("--model_name", type=str, default="qwen-3b-instruct", choices=["qwen-0.5b-instruct", "qwen-3b-instruct", "llama-3b-instruct", "qwen-3b-instruct-ft-lora"])
+    args.add_argument("--model_name", type=str, default="qwen-3b-instruct", choices=["qwen-0.5b-instruct", "qwen-3b-instruct", "llama-3b-instruct", "llama-3b-instruct-ft-lora", "qwen-3b-instruct-ft-lora"])
     args.add_argument("--input_path", type=str, default="/home/eilia/nlp1/part3/data/cross_validation_sets.pkl")
     args.add_argument("--output_path", type=str, default="/home/eilia/nlp1/part3/predictions")
     args.add_argument("--seed", type=int, default=0)
