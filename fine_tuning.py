@@ -133,7 +133,7 @@ class FineTuning:
 
         # Train the LoRA adapter
         trainer = SFTTrainer(model=self.model, args=self.training_args, train_dataset=tokenized_training_dataset, 
-                            eval_dataset=tokenized_validation_dataset, data_collator=data_collator, processing_class=self.tokenizer)
+                            eval_dataset=tokenized_validation_dataset, processing_class=self.tokenizer)
 
         torch.cuda.reset_peak_memory_stats()
 
